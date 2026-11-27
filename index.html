@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Video Text Editor</title>
+    <style>
+        body { font-family: Arial, sans-serif; background: #121212; color: white; padding: 20px; text-align: center; }
+        .box { max-width: 400px; margin: auto; background: #1e1e1e; padding: 20px; border-radius: 10px; box-shadow: 0 4px 8px rgba(0,0,0,0.5); }
+        input, button { width: 90%; padding: 12px; margin: 10px 0; border-radius: 5px; border: none; }
+        input[type="file"] { background: #333; color: white; }
+        
+        .options { display: flex; justify-content: center; gap: 15px; margin: 10px 0; background: #333; padding: 10px; border-radius: 5px; }
+        .options label { font-size: 14px; cursor: pointer; display: flex; align-items: center; gap: 5px; }
+        input[type="radio"] { width: auto; margin: 0; }
+
+        button { background: #4CAF50; color: white; font-weight: bold; font-size: 16px; cursor: pointer; }
+        button:disabled { background: #555; }
+        #status { color: #FFD700; margin-top: 15px; font-size: 14px; }
+        
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+    <div class="box">
+        <h2>🎬 Video Text Editor</h2>
+        
+        <input type="file" id="videoInput" accept="video/mp4">
+        
+        <div class="options">
+            <label><input type="radio" name="actionType" value="remove" onclick="toggleTextInput()" checked> Sirf Remove Karein</label>
+            <label><input type="radio" name="actionType" value="change" onclick="toggleTextInput()"> Text Change Karein</label>
+        </div>
+
+        <input type="text" id="newText" class="hidden" placeholder="Naya text yahan likhein...">
+        
+        <button id="processBtn" onclick="processVideo()">Process Video</button>
+        <p id="status"></p>
+    </div>
+
+    <script>
+        function toggleTextInput() {
+            const action = document.querySelector('input[name="actionType"]:checked').value;
+            const textInput = document.getElementById('newText');
+            if (action === 'remove') {
+                textInput.classList.add('hidden');
+            } else {
+                textInput.classList.remove('hidden');
+            }
+        }
+
+        async function processVideo() {
+            const fileInput = document.getElementById('videoInput');
+            const actionType = document.querySelector('input[name="actionType"]:checked').value;
+            const textInput = document.getElementById('newText').value;
+            const status = document.getElementById('status');
+            const btn = document.getElementById('processBtn');
+
+            if (fileInput.files.length === 0) {
+                alert("Pehle video select karein!");
+                return;
+            }
+
+            if (actionType === 'change' && !textInput) {
+                alert("Naya text likhein ya 'Sirf Remove' select karein!");
+                return;
+            }
+
+            btn.disabled = true;
+            status.innerText = "Video upload aur process ho rahi hai... (Thoda waqt lagega)";
+
+            const formData = new FormData();
+            formData.append("file", fileInput.files[0]);
+            formData.append("action_type", actionType); 
+            formData.append("new_text", textInput);
+
+            try {
+                // Yahan aapka Hugging Face link aayega
+                const response = await fetch("https://YOUR-BACKEND-LINK.hf.space/process-video/", {
+                    method: "POST",
+                    body: formData
+                });
+                
+                if (!response.ok) throw new Error("Server error");
+                
+                const data = await response.json();
+                status.innerText = "Video tayyar! Download ho rahi hai...";
+                
+                const link = document.createElement('a');
+                link.href = "https://YOUR-BACKEND-LINK.hf.space" + data.video_url;
+                link.download = "output.mp4";
+                link.click();
+                
+            } catch (error) {
+                status.innerText = "Error aagaya! Backend check karein.";
+                console.error(error);
+            } finally {
+                btn.disabled = false;
+            }
+        }
+    </script>
+</body>
+</html>
